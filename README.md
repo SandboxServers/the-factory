@@ -5,14 +5,14 @@ codes changes in a target repository from labelled issues and `/factory`
 commands.
 
 **Status: in construction. It serves no repository yet.** Nothing here runs
-against a live repository; the workflows start only by dispatch and their jobs
-are not wired up yet.
+against a live repository; the factory workflows start only by dispatch or by a
+call from another workflow, and their jobs are not wired up yet.
 
 ## Layout
 
 - `factory/` is the hub code: the commands, the lanes and the tests.
 - `plugins/cimmeria-factory/` is the plugin the first target uses.
-- `.github/workflows/` holds the workflow files. Each one starts by dispatch only.
+- `.github/workflows/` holds the workflow files. `ci.yml` tests this repository on pull requests and pushes to `main`. The factory workflows start only by dispatch or by a call from another workflow.
 - `docs/architecture/` holds the design: `factory.md`, `factory-plan-lane.md`,
   `factory-code-lane.md` and `factory-issue-forms.md`.
 
