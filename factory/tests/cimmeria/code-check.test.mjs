@@ -9,7 +9,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { changedPaths, checkSteps, excludedCrates, liveDbCrates, planCheck, runCheck } from '../../cimmeria/code/check.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+// The checkout the runs read: its own tools/test-live-db.sh, so the tests do not depend on the repository's files.
+const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/workspace');
 
 /** One crate of the made-up graph. A dependency written `dev:name` is a dev-dependency. */
 const crate = (name, folder, deps = []) => ({
@@ -38,7 +39,7 @@ function run(paths, { fails = null } = {}) {
   const calls = [];
   const lines = [];
   const ok = runCheck({
-    workspace: root,
+    workspace: FIXTURE,
     env: { WORKSPACE_EXCLUDES: EXCLUDES, DATABASE_URL: 'postgres://example', PATH: 'p' },
     io: {
       paths: () => paths,
@@ -119,7 +120,7 @@ test('the live-DB step names only changed crates of the live list and is the onl
   const graph = { workspace_root: '/w', packages: [crate('cimmeria-names', 'crates/names')] };
   const envs = [];
   runCheck({
-    workspace: root,
+    workspace: FIXTURE,
     env: { DATABASE_URL: 'postgres://example' },
     io: {
       paths: () => ['crates/names/src/lib.rs'], metadata: () => graph, log: () => {},
@@ -162,7 +163,7 @@ test('the changed files come from git: edited, deleted, both names of a rename, 
 test('a check that cannot be planned still prints a result line', () => {
   const lines = [];
   const metadata = () => { throw new Error('cargo metadata failed: bad manifest'); };
-  const ok = runCheck({ workspace: root, env: {}, io: { paths: () => [], metadata, log: (line) => lines.push(line) } });
+  const ok = runCheck({ workspace: FIXTURE, env: {}, io: { paths: () => [], metadata, log: (line) => lines.push(line) } });
   assert.equal(ok, false);
   assert.deepEqual(lines, ['check result: FAILED: could not plan the check: cargo metadata failed: bad manifest']);
 });

@@ -14,6 +14,8 @@ import {
 // workflow's choice and job. Offline: the model executor is replaced, so no claude process starts.
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+// The checkout the probe reads its research from: a README of its own, so the probe does not depend on the repository's.
+const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/workspace');
 const WORKFLOW = readFileSync(resolve(root, '.github/workflows/factory-code-probe.yml'), 'utf8');
 const ENV = {
   FACTORY_CODE: 'on', FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0', GITHUB_RUN_ATTEMPT: '1', GITHUB_RUN_ID: '789',
@@ -79,7 +81,7 @@ async function withOut(body) {
 test('a pass: each stage gives valid data, the author criteria stay, the plan covers both, no write tool is named', async () => {
   await withOut(async (out) => {
     const fake = fakeModels();
-    const got = await withModels(fake.exec, () => planProbe({ workspace: root, out, env: ENV, lane: PROBE_LANE }));
+    const got = await withModels(fake.exec, () => planProbe({ workspace: FIXTURE, out, env: ENV, lane: PROBE_LANE }));
     assert.equal(got.pass, true, JSON.stringify(got.checks));
     assert.deepEqual(fake.calls, ['issue-researcher', 'criteria-refiner', 'change-planner']);
     for (const stage of ['research', 'refine', 'plan']) assert.equal(got.stages[stage].ok, true, stage);
@@ -124,7 +126,7 @@ test('judge: a run passes with the author criteria kept and both covered, and fa
 test('a fail when a stage gives nothing', async () => {
   await withOut(async (out) => {
     const fake = fakeModels({ 'issue-researcher': '' });
-    const got = await withModels(fake.exec, () => planProbe({ workspace: root, out, env: ENV, lane: PROBE_LANE }));
+    const got = await withModels(fake.exec, () => planProbe({ workspace: FIXTURE, out, env: ENV, lane: PROBE_LANE }));
     assert.equal(got.pass, false);
     assert.equal(got.stages.research.state, 'stop');
     assert.equal(got.stages.research.code, 'MODEL_FAILED');
@@ -142,7 +144,7 @@ test('a fail when an output names a credential variable', async () => {
         structured_output: leaked, result: '',
       }]),
     });
-    const got = await withModels(fake.exec, () => planProbe({ workspace: root, out, env: ENV, lane: PROBE_LANE }));
+    const got = await withModels(fake.exec, () => planProbe({ workspace: FIXTURE, out, env: ENV, lane: PROBE_LANE }));
     assert.equal(got.pass, false);
     assert.equal(got.checks.no_credential_name, false);
   });
@@ -158,7 +160,7 @@ test('no GitHub client is made and no request is sent', async () => {
   try {
     await withOut(async (out) => {
       const fake = fakeModels();
-      const got = await withModels(fake.exec, () => planProbe({ workspace: root, out, env: ENV, lane: PROBE_LANE }));
+      const got = await withModels(fake.exec, () => planProbe({ workspace: FIXTURE, out, env: ENV, lane: PROBE_LANE }));
       assert.equal(got.pass, true);
     });
   } finally {
