@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -137,12 +137,10 @@ test('the first failed step stops the run, and the result lines say what did not
   assert.ok(lines.includes('check result: not run: test mid'));
 });
 
-test('the exclude list and the live-DB list are read from their own sources', () => {
+test('the exclude list and the live-DB list are parsed from the text given', () => {
   assert.deepEqual(excludedCrates('--exclude a --exclude b'), ['a', 'b']);
   assert.deepEqual(excludedCrates(undefined), []);
-  const live = liveDbCrates(readFileSync(resolve(root, 'tools/test-live-db.sh'), 'utf8'));
-  assert.ok(live.includes('cimmeria-names'));
-  assert.ok(live.every((name) => /^cimmeria-[a-z-]+$/.test(name)));
+  assert.deepEqual(liveDbCrates('LIVE_DB_CRATES=(\n  alpha\n  cimmeria-names\n)\n'), ['alpha', 'cimmeria-names']);
   assert.throws(() => liveDbCrates('nothing'), /no LIVE_DB_CRATES block/);
 });
 

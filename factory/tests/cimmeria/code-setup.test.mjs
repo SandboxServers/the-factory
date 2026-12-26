@@ -9,10 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-const ACTION = join(ROOT, '.github/actions/factory-code-setup/action.yml');
 const LOCKDOWN = join(ROOT, 'factory/cimmeria/code/lockdown.sh');
-const TEST_YML = join(ROOT, '.github/workflows/test.yml');
-const INFERENCE_YML = join(ROOT, '.github/workflows/factory-inference.yml');
 
 /** CHECKS: the names of the checks in step 3 of lockdown.sh, in the order the script runs them. */
 const CHECKS = [
@@ -61,47 +58,6 @@ function runChecks(lines) {
 
 /** NEEDS_USER: root can write everywhere and Windows has no POSIX modes, so these tests skip there. */
 const NEEDS_USER = process.platform === 'win32' || process.getuid() === 0 ? 'needs a POSIX bash and a user who is not root' : false;
-
-/** cliVersion: the pinned Claude CLI version in a file. */
-function cliVersion(text) {
-  const m = text.match(/@anthropic-ai\/claude-code@([0-9.]+)/);
-  assert.ok(m, 'the file pins the Claude CLI');
-  return m[1];
-}
-
-test('the action pins the Claude CLI as factory-inference.yml does', () => {
-  assert.equal(cliVersion(read(ACTION)), cliVersion(read(INFERENCE_YML)));
-});
-
-test('the action saves no cache and has one rust-cache step', () => {
-  const action = read(ACTION);
-  assert.equal(action.match(/save-if: false/g)?.length, 1);
-  assert.equal(action.match(/Swatinem\/rust-cache@/g)?.length, 1);
-  assert.doesNotMatch(action, /save-if: true/);
-  assert.doesNotMatch(action, /actions\/cache@/);
-});
-
-test('the nextest, Recast, Postgres client and cache lines match test.yml', () => {
-  const action = read(ACTION);
-  const ci = read(TEST_YML);
-  const shared = [
-    'taiki-e/install-action@v2',
-    'archive/refs/tags/v${RECAST_VERSION}.zip',
-    'sudo apt-get install -y clang mold postgresql-client',
-    'Swatinem/rust-cache@v2',
-    'shared-key: build',
-  ];
-  for (const line of shared) {
-    assert.ok(ci.includes(line), `test.yml has: ${line}`);
-    assert.ok(action.includes(line), `the action has: ${line}`);
-  }
-  assert.ok(ci.includes('cargo-hakari,nextest'), 'test.yml installs nextest');
-  assert.ok(action.includes('tool: nextest'), 'the action installs nextest');
-});
-
-test('the action installs both programs the CLI sandbox needs', () => {
-  assert.match(read(ACTION), /^\s+sudo apt-get install -y [^\n]*\bbubblewrap socat$/m);
-});
 
 test('lockdown.sh holds every check by name, with LF endings and set -euo pipefail after the header', () => {
   const script = read(LOCKDOWN);

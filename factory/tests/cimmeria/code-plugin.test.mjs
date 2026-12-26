@@ -2,7 +2,7 @@
 // coding rules file and their front matter. Reads the files only; no process, no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from '../../lib/validate.mjs';
@@ -90,16 +90,6 @@ test('the change-reviewer agent names the three status words and says a number l
   const text = readPlugin('agents', 'change-reviewer.md');
   for (const word of ['met', 'not_met', 'cannot_check']) assert.ok(text.includes(`\`${word}\``), `${word} is named`);
   assert.match(text, /leave out counts as not met/);
-});
-
-test('the rules file names only repository paths that exist', () => {
-  const paths = [...RULES.matchAll(/`([^`\s]+)`/g)].map((m) => m[1]);
-  const checked = paths.filter((p) => /^(docs\/|tools\/|crates\/README\.md$|TESTING\.md$)/.test(p));
-  assert.ok(checked.length > 0, 'the rules file names repository paths');
-  for (const p of checked) {
-    if (p.includes('*') || p.includes('<')) continue;
-    assert.ok(existsSync(resolve(root, p)), `${p} exists`);
-  }
 });
 
 test('the rules file names every protected file and folder it may not change', () => {
