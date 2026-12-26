@@ -79,7 +79,7 @@ jobs:
 
       - name: upload the intake
         if: steps.admit.outputs.admitted == 'true'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: plan-intake
           path: ${{ runner.temp }}/intake.json
@@ -153,7 +153,7 @@ jobs:
         run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/stage-run.mjs" export research --from "$OUT" --to "$EXPORT"
 
       - name: upload the research model output
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: plan-research-model
           path: ${{ runner.temp }}/export
@@ -229,7 +229,7 @@ jobs:
 
       - name: upload the research record
         if: steps.publish.outputs.verdict == 'go'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: plan-research
           path: ${{ runner.temp }}/posted
@@ -309,7 +309,7 @@ jobs:
         run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/stage-run.mjs" export refine --from "$OUT" --to "$EXPORT"
 
       - name: upload the refine model output
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: plan-refine-model
           path: ${{ runner.temp }}/export
@@ -391,7 +391,7 @@ jobs:
 
       - name: upload the refine record
         if: steps.publish.outputs.verdict == 'go'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: plan-refine
           path: ${{ runner.temp }}/posted
@@ -477,7 +477,7 @@ jobs:
         run: node "$GITHUB_WORKSPACE/factory/cimmeria/plan/stage-run.mjs" export plan --from "$OUT" --to "$EXPORT"
 
       - name: upload the plan model output
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: plan-plan-model
           path: ${{ runner.temp }}/export
@@ -565,7 +565,7 @@ jobs:
 
       - name: upload the plan record
         if: steps.publish.outputs.verdict == 'go'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: plan-plan
           path: ${{ runner.temp }}/posted

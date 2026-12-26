@@ -193,7 +193,7 @@ jobs:
           node workspace.mjs export --from "$OUT" --to "$ART/code-r$ROUND"
 
       - name: upload the round's code artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: code-r${{ inputs.round }}
           path: ${{ runner.temp }}/artifacts/code-r${{ inputs.round }}
@@ -341,7 +341,7 @@ jobs:
         run: node factory/cimmeria/code/push.mjs push
 
       - name: upload the round's push artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: push-r${{ inputs.round }}
           path: ${{ runner.temp }}/artifacts/push-r${{ inputs.round }}
@@ -463,7 +463,7 @@ jobs:
 
       - name: upload the round's pull request artifact
         if: steps.pr.outputs.state == 'done'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pr-r${{ inputs.round }}
           path: ${{ runner.temp }}/artifacts/pr-r${{ inputs.round }}
@@ -541,7 +541,7 @@ jobs:
           mv "$OUT_DIR/ci-log.tail" "$OUT_DIR/ci-log.txt"
 
       - name: upload the round's checks artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ci-r${{ inputs.round }}
           path: ${{ runner.temp }}/artifacts/ci-r${{ inputs.round }}
@@ -607,7 +607,7 @@ jobs:
 
       - name: upload the round's feedback artifact
         if: steps.finish.outputs.state != 'stop'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: feedback-r${{ inputs.round }}
           path: ${{ runner.temp }}/artifacts/feedback-r${{ inputs.round }}
