@@ -1,0 +1,8 @@
+{
+  "name": "the-factory",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test:factory": "node --test --import ./factory/tests/setup.mjs \"factory/tests/**/*.test.mjs\""
+  }
+}

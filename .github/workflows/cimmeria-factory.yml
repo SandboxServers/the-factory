@@ -1,0 +1,171 @@
+name: factory
+
+# The factory dispatcher. It runs on issue events only and calls five
+# reusable workflows: admission (routes the event), inference (the fake or
+# the claude job), claim (posts the triage claim), notice (posts the
+# needs-info comment) and effects (applies the handoff). The shadow-only
+# `record` job lives here too (D-FW6).
+#
+# In shadow, `inference` runs on admission's wake. In triage, `claim` posts
+# the claim and `inference-triage` runs on the claim's wake, so the model
+# never sees an issue before its claim is posted (D-FW47).
+#
+# The factory is off while FACTORY_MODE is `off` (the default): every caller
+# job has an `if:` gate that reads FACTORY_MODE, FACTORY_PAUSED and
+# FACTORY_MODEL. Pull requests never trigger it, and there is no
+# workflow_dispatch, push or schedule trigger (D-FW7).
+#
+# The config job runs only when FACTORY_MODE is set to a value no gate
+# knows (not off, shadow, triage or pilot). It runs the start-up check,
+# which fails the run with `invalid configuration`, so a typo is a red run,
+# not a silent off (R15-5, D-FW25). It holds no credential and nothing
+# needs it. GitHub compares without case, so OFF and Pilot skip it and
+# behave like off and pilot.
+#
+# Concurrency is per issue, on the claim, notice, inference and effects jobs only. A
+# workflow-level group would drop events before admission routes them, so
+# there is none (D-FW15). Each job holds the permissions it needs and no
+# job holds both a model credential and an App token (D-FW5). The App key is
+# passed by name to admission, claim, notice and effects only; GitHub resolves it inside
+# their factory-app job, and no caller uses secrets: inherit (D-FW28).
+# The model token is passed by name to inference and inference-triage only;
+# GitHub resolves it inside the claude job, which declares factory-inference
+# (D-FW29).
+
+on:
+  issues:
+    types: [opened, labeled, reopened, edited]
+
+permissions: {}
+
+jobs:
+  config:
+    if: vars.FACTORY_MODE != '' && vars.FACTORY_MODE != 'off' && vars.FACTORY_MODE != 'shadow' && vars.FACTORY_MODE != 'triage' && vars.FACTORY_MODE != 'pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Refuse an invalid FACTORY_MODE
+        env:
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+        run: node factory/cimmeria/startup.mjs
+
+  admission:
+    if: vars.FACTORY_MODE == 'shadow' || vars.FACTORY_MODE == 'triage'
+    uses: ./.github/workflows/factory-admission.yml
+    permissions:
+      contents: read
+    secrets:
+      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+  notice:
+    if: vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && (needs.admission.outputs.rejected == 'PACKET_FORM_INCOMPLETE' || needs.admission.outputs.rejected == 'RESEARCH_FORM_INCOMPLETE' || needs.admission.outputs.rejected == 'DOCS_FORM_INCOMPLETE' || needs.admission.outputs.rejected == 'CHORE_FORM_INCOMPLETE')
+    needs: admission
+    uses: ./.github/workflows/factory-notice.yml
+    permissions:
+      contents: read
+    with:
+      issue: ${{ github.event.issue.number }}
+    secrets:
+      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+    concurrency:
+      group: factory-notice-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+
+  inference:
+    if: vars.FACTORY_MODE == 'shadow' && needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' || vars.FACTORY_MODEL == 'claude')
+    needs: admission
+    uses: ./.github/workflows/factory-inference.yml
+    with:
+      wake: ${{ needs.admission.outputs.wake }}
+      model: ${{ vars.FACTORY_MODEL }}
+    permissions:
+      contents: read
+      issues: read
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    concurrency:
+      group: factory-inference-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+
+  claim:
+    if: vars.FACTORY_MODE == 'triage' && needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude'
+    needs: admission
+    uses: ./.github/workflows/factory-claim.yml
+    permissions:
+      contents: read
+    with:
+      admitted: ${{ needs.admission.outputs.wake }}
+    secrets:
+      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+    concurrency:
+      group: factory-claim-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+
+  inference-triage:
+    if: needs.claim.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude'
+    needs: claim
+    uses: ./.github/workflows/factory-inference.yml
+    with:
+      wake: ${{ needs.claim.outputs.wake }}
+      model: ${{ vars.FACTORY_MODEL }}
+    permissions:
+      contents: read
+      issues: read
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    concurrency:
+      group: factory-inference-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+
+  effects:
+    if: vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude' && needs.inference-triage.result == 'success'
+    needs: [claim, inference-triage]
+    uses: ./.github/workflows/factory-effects.yml
+    with:
+      wake: ${{ needs.claim.outputs.wake }}
+    permissions:
+      contents: read
+    secrets:
+      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+    concurrency:
+      group: factory-effects-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+
+  record:
+    if: vars.FACTORY_MODE == 'shadow' && needs.inference.result == 'success'
+    needs: inference
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Download the handoff artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: factory-handoff
+          path: in/
+
+      - name: Record the shadow handoff
+        run: node factory/cimmeria/handoff.mjs in triage
