@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 // The `on:` block is read with the line rules the other wiring tests use, so no YAML parser.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const wfDir = resolve(root, '.github/workflows');
-const files = readdirSync(wfDir).filter((f) => f.endsWith('.yml')).sort();
+const files = readdirSync(wfDir).filter((f) => /\.ya?ml$/.test(f)).sort();
 const read = (f) => readFileSync(resolve(wfDir, f), 'utf8');
 
 const RUN_NAME = 'run-name: factory ${{ inputs.intent_id }}';
@@ -22,15 +22,15 @@ const DISPATCH = [
   "      comment_id: { description: Comment ID, required: false, default: '', type: string }",
 ];
 
-// The lines of the `on:` block: from the bare `on:` line to the next line that starts at column 0.
+// The lines of the `on:` block: from the bare `on:` line to the next line that starts at column 0 and is not a comment; comment lines are dropped.
 // Returns null when there is no bare `on:` line, as in `on: [push]`.
 function onBlock(text) {
   const lines = text.split(/\r?\n/);
   const start = lines.indexOf('on:');
   if (start < 0) return null;
   const rest = lines.slice(start + 1);
-  const end = rest.findIndex((l) => /^\S/.test(l));
-  return (end < 0 ? rest : rest.slice(0, end)).filter((l) => l.trim() !== '');
+  const end = rest.findIndex((l) => /^[^\s#]/.test(l));
+  return (end < 0 ? rest : rest.slice(0, end)).filter((l) => l.trim() !== '' && !l.trim().startsWith('#'));
 }
 
 // The trigger names: the keys at two spaces of indent inside `on:`.
