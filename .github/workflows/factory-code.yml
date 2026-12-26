@@ -1,16 +1,21 @@
 name: factory code
 
-# The code lane's entry point. A `factory:build` label on an issue starts one build: `admit` decides, then up to three
-# rounds of the round workflow run in turn. The round after a `changes` outcome starts only when the one before asked
+# The code lane's entry point. The hub's dispatcher starts one build for a `factory:build` label on an issue:
+# `admit` decides, then up to three rounds of the round workflow run in turn. The round after a `changes` outcome starts only when the one before asked
 # for it. It is off unless FACTORY_CODE is `on` and FACTORY_MODE is `triage`; `admit`'s condition reads both, and the
 # programs in each round read them again.
 # `admit` holds the App token and no model token; each round is a called workflow that holds its own tokens.
 
-run-name: "factory build #${{ github.event.issue.number }}"
+run-name: factory ${{ inputs.intent_id }}
 
+# Started by the hub's dispatcher only. No event trigger belongs here: see factory/tests/cimmeria/dispatch-only.test.mjs.
 on:
-  issues:
-    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      intent_id: { description: Intent ID, required: true, type: string }
+      target: { description: Numeric repository ID, required: true, type: string }
+      issue: { description: Issue number, required: false, default: '', type: string }
+      comment_id: { description: Comment ID, required: false, default: '', type: string }
 
 permissions: {}
 

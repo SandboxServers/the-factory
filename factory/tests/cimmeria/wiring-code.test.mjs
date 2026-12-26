@@ -82,7 +82,7 @@ test('the label in the workflow is the lane label', () => {
   const m = /label\.name == '([^']+)'/.exec(jobIf(code, 'admit'));
   assert.ok(m, 'admit tests the label name');
   assert.equal(m[1], LANE.label);
-  assert.match(code, /types: \[labeled\]/);
+  assert.match(code, /^ {2}workflow_dispatch:$/m);
 });
 
 test('the sweep writes no label and calls no model', () => {
@@ -90,7 +90,7 @@ test('the sweep writes no label and calls no model', () => {
   assert.equal(/label/i.test(live), false, 'no label word in a live line');
   assert.equal(/claude|CLAUDE_|factory-inference|\bmodel\b/i.test(live), false, 'no model in a live line');
   assert.match(live, /node factory\/cimmeria\/code\/sweep\.mjs/);
-  assert.match(sweep, /cron: '17,47 \* \* \* \*'/);
+  assert.doesNotMatch(sweep, /cron:/, 'no schedule trigger');
 });
 
 test('each round job grants the round permissions as reads and the brief upload needs state start', () => {

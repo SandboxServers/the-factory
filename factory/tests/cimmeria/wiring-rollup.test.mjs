@@ -134,12 +134,13 @@ test('pins: every uses line is pinned to a full commit SHA', () => {
   for (const u of uses) assert.match(u, /@[0-9a-f]{40}\b/, u);
 });
 
-test('dispatch: the issue input is a required string', () => {
-  assert.match(yaml, /workflow_dispatch:\n {4}inputs:\n {6}issue:\n {8}description: [^\n]+\n {8}required: true\n {8}type: string/);
+test('dispatch: the issue input is an optional string', () => {
+  assert.ok(yaml.includes("      issue: { description: Issue number, required: false, default: '', type: string }"));
 });
 
-test('triggers: closed and reopened issues, created comments, and dispatch', () => {
-  assert.match(yaml, /^on:\n {2}issues:\n {4}types: \[closed, reopened\]\n {2}issue_comment:\n {4}types: \[created\]\n {2}workflow_dispatch:$/m);
+test('triggers: workflow_dispatch only', () => {
+  assert.match(yaml, /^on:\n {2}workflow_dispatch:$/m);
+  assert.doesNotMatch(yaml, /^ {2}(issues|issue_comment):$/m);
 });
 
 test('cli: the run lines and the action reach the step summary', (t) => {

@@ -70,10 +70,10 @@ const step = (id) => {
   return rest.slice(0, rest.indexOf('\n\n'));
 };
 
-test('command workflow: the on block holds only issue_comment created', () => {
+test('command workflow: the on block holds only workflow_dispatch', () => {
   const on = text.slice(text.indexOf('\non:\n') + 1, text.indexOf('\npermissions:'));
-  assert.deepEqual([...on.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]), ['issue_comment']);
-  assert.match(on, /issue_comment:\n\s+types: \[created\]/);
+  assert.deepEqual([...on.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]), ['workflow_dispatch']);
+  assert.match(on, /workflow_dispatch:\n\s+inputs:\n/);
 });
 
 test('command workflow: permissions are empty at the top, one factory-app Environment', () => {

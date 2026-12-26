@@ -1,17 +1,22 @@
 name: factory plan
 
-# The planning lane's entry point. A `factory:plan` label on an issue starts one planning run: `admit` decides, then the
+# The planning lane's entry point. The hub's dispatcher starts one planning run for a `factory:plan` label on an issue: `admit` decides, then the
 # three stages run in turn (research, refine, plan). Each stage is a model job followed by a posting job. A model job
 # holds the model token and no App key; a posting job holds the App key and no model token. A model job runs only when
 # the job before it said to go on, and a posting job runs when its model job ended normally, a stop included.
 # It is off unless FACTORY_CODE is `on` and FACTORY_MODE is `triage`; `admit`'s condition reads both, and each program
 # reads them again.
 
-run-name: "factory plan #${{ github.event.issue.number }}"
+run-name: factory ${{ inputs.intent_id }}
 
+# Started by the hub's dispatcher only. No event trigger belongs here: see factory/tests/cimmeria/dispatch-only.test.mjs.
 on:
-  issues:
-    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      intent_id: { description: Intent ID, required: true, type: string }
+      target: { description: Numeric repository ID, required: true, type: string }
+      issue: { description: Issue number, required: false, default: '', type: string }
+      comment_id: { description: Comment ID, required: false, default: '', type: string }
 
 permissions: {}
 

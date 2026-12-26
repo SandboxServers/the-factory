@@ -1,16 +1,23 @@
 name: factory command
 
 # The /factory command workflow (D-FW46). It runs `/factory pause` and `/factory resume`
-# from an issue comment written by an approver (OWNER, MEMBER or COLLABORATOR).
+# for an issue comment written by an approver (OWNER, MEMBER or COLLABORATOR), which the hub's dispatcher passes in.
 # Pull-request comments, bot comments and comments carrying a factory marker are skipped
 # by the job guard, so the App's own replies never start a run. It holds no model token
 # and wakes no agent. The variables token is best effort: if it cannot be minted, the
 # command replies that the owner sets FACTORY_PAUSED by hand. In shadow it prints a dry
 # run and writes nothing. One global concurrency group, on the job, keeps two commands from
 # racing; a skipped comment never joins it.
+run-name: factory ${{ inputs.intent_id }}
+
+# Started by the hub's dispatcher only. No event trigger belongs here: see factory/tests/cimmeria/dispatch-only.test.mjs.
 on:
-  issue_comment:
-    types: [created]
+  workflow_dispatch:
+    inputs:
+      intent_id: { description: Intent ID, required: true, type: string }
+      target: { description: Numeric repository ID, required: true, type: string }
+      issue: { description: Issue number, required: false, default: '', type: string }
+      comment_id: { description: Comment ID, required: false, default: '', type: string }
 
 permissions: {}
 

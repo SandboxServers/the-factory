@@ -163,7 +163,7 @@ test('every action is pinned by commit, and every job runs on ubuntu-latest', ()
 test('no trigger or secret pattern the planning lane must not use appears, comments included', () => {
   assert.doesNotMatch(plan, /workflow_run|pull_request_target/);
   assert.doesNotMatch(plan, /secrets:\s*inherit/);
-  assert.match(plan, /on:\n {2}issues:\n {4}types: \[labeled\]/);
+  assert.match(plan, /on:\n {2}workflow_dispatch:\n {4}inputs:\n/);
 });
 
 test('every step that runs a factory program carries the four factory variables', () => {

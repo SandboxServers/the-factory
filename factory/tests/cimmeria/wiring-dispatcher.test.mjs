@@ -195,16 +195,16 @@ test('gate code agrees: mis-cased modes pass admission and the start-up check re
   }
 });
 
-test('triggers: the only trigger is issues, with the four types', () => {
+test('triggers: the only trigger is workflow_dispatch, with its four inputs', () => {
   const start = lines.indexOf('on:');
   const block = [];
   for (const l of lines.slice(start + 1)) {
     if (/^\S/.test(l)) break;
     block.push(l);
   }
-  assert.deepEqual(block.filter((l) => /^ {2}[A-Za-z_]+:/.test(l)), ['  issues:']);
-  assert.ok(block.includes('    types: [opened, labeled, reopened, edited]'));
-  assert.ok(!/pull_request|workflow_dispatch|push|schedule|workflow_run|pull_request_target/.test(block.join('\n')));
+  assert.deepEqual(block.filter((l) => /^ {2}[A-Za-z_]+:/.test(l)), ['  workflow_dispatch:']);
+  assert.ok(block.includes('    inputs:'));
+  assert.ok(!/pull_request|issues|push|schedule|workflow_run|pull_request_target/.test(block.join('\n')));
 });
 
 test('permissions: the top level is empty', () => {

@@ -1,6 +1,6 @@
 name: factory
 
-# The factory dispatcher. It runs on issue events only and calls five
+# The factory dispatcher. The hub's dispatcher starts it and it calls five
 # reusable workflows: admission (routes the event), inference (the fake or
 # the claude job), claim (posts the triage claim), notice (posts the
 # needs-info comment) and effects (applies the handoff). The shadow-only
@@ -12,8 +12,8 @@ name: factory
 #
 # The factory is off while FACTORY_MODE is `off` (the default): every caller
 # job has an `if:` gate that reads FACTORY_MODE, FACTORY_PAUSED and
-# FACTORY_MODEL. Pull requests never trigger it, and there is no
-# workflow_dispatch, push or schedule trigger (D-FW7).
+# FACTORY_MODEL. Pull requests never start it, and workflow_dispatch is its
+# only trigger (D-FW7).
 #
 # The config job runs only when FACTORY_MODE is set to a value no gate
 # knows (not off, shadow, triage or pilot). It runs the start-up check,
@@ -32,9 +32,16 @@ name: factory
 # GitHub resolves it inside the claude job, which declares factory-inference
 # (D-FW29).
 
+run-name: factory ${{ inputs.intent_id }}
+
+# Started by the hub's dispatcher only. No event trigger belongs here: see factory/tests/cimmeria/dispatch-only.test.mjs.
 on:
-  issues:
-    types: [opened, labeled, reopened, edited]
+  workflow_dispatch:
+    inputs:
+      intent_id: { description: Intent ID, required: true, type: string }
+      target: { description: Numeric repository ID, required: true, type: string }
+      issue: { description: Issue number, required: false, default: '', type: string }
+      comment_id: { description: Comment ID, required: false, default: '', type: string }
 
 permissions: {}
 

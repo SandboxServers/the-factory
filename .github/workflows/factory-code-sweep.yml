@@ -3,10 +3,16 @@ name: factory code sweep
 # Corrects the status comment of a code run whose job died, so it does not stay on running. It writes no label and
 # calls no model. It runs only while FACTORY_CODE is `on`; when the lane is off the rollback steps cover the rest.
 
+run-name: factory ${{ inputs.intent_id }}
+
+# Started by the hub's dispatcher only. No event trigger belongs here: see factory/tests/cimmeria/dispatch-only.test.mjs.
 on:
-  schedule:
-    - cron: '17,47 * * * *'
   workflow_dispatch:
+    inputs:
+      intent_id: { description: Intent ID, required: true, type: string }
+      target: { description: Numeric repository ID, required: true, type: string }
+      issue: { description: Issue number, required: false, default: '', type: string }
+      comment_id: { description: Comment ID, required: false, default: '', type: string }
 
 permissions: {}
 
