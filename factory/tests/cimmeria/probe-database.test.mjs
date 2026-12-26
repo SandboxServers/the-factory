@@ -77,7 +77,7 @@ test('the database job has the settings of the coder job', () => {
   assert.match(probe, /--preserve-env=\S*\bDATABASE_URL\b/);
 });
 
-test('the check names a real live-DB test, and the prompt runs the check from the control copy', () => {
+test('the check script names a live_db test, and the prompt runs the check from the control copy', () => {
   const name = readFileSync(SCRIPT, 'utf8').match(/^name=(live_db_[a-z0-9_]+)$/m)?.[1];
   assert.ok(name, 'the check script names a live_db test');
   const prompt = databasePrompt('/tmp/work', '/tmp/out');

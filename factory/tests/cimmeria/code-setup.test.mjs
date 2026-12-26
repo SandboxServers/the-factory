@@ -1,4 +1,4 @@
-// Static tests for the coder's runner setup (R4-16): the composite action, and the checks in lockdown.sh.
+// Static tests for the coder's runner setup (R4-16): the checks in lockdown.sh.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

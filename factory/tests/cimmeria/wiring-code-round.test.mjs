@@ -158,7 +158,6 @@ test('after the lockdown the runner user runs no cargo, rustc or rustup', () => 
   }
 });
 
-
 test('the code job runs prepare, lockdown, the model, the kill, collect, the kill, export and upload in that order', () => {
   const code = jobBlock('code');
   const order = [
